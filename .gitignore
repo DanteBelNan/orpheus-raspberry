@@ -1,0 +1,4 @@
+orpheus
+*.test
+.idea/
+sounds/*.wav

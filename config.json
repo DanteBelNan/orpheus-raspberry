@@ -1,0 +1,5 @@
+{
+  "device_id": "b8:27:eb:3a:11:cc",
+  "api_base_url": "http://127.0.0.1:8000",
+  "shutdown_gpio_pin": 17
+}
