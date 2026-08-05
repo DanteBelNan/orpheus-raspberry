@@ -1,7 +1,15 @@
 package main
 
 import (
+	"context"
 	"log"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/DanteBelNan/orpheus-raspberry/api"
+	"github.com/DanteBelNan/orpheus-raspberry/audio"
+	"github.com/DanteBelNan/orpheus-raspberry/rfid"
 )
 
 var deviceAPIKey string
@@ -17,4 +25,19 @@ func main() {
 	}
 
 	log.Printf("orpheus starting - device: %s api: %s", cfg.DeviceID, cfg.APIBaseURL)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	client := api.NewClient(cfg.APIBaseURL, cfg.DeviceID, deviceAPIKey)
+	reader := rfid.New()
+	player := audio.New("sounds/")
+	handler := NewTagHandler(client, player)
+
+	go rfid.Run(ctx, reader, handler.Handle)
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	log.Println("shutting down")
 }
