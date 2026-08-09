@@ -1,6 +1,6 @@
 # Orpheus Raspberry
 
-Software que corre en la Raspberry Pi Zero 2 WH. Maneja la lectura RFID, la comunicación con la API, el feedback sonoro y el apagado seguro.
+Software que corre en una Raspberry Pi con Linux. Para la POC actual se prioriza Raspberry Pi 4B 1GB por precio/stock y GPIO soldado; Raspberry Pi Zero 2 WH queda como alternativa compacta si aparece disponible. Maneja la lectura RFID, la comunicación con la API, el feedback sonoro y el apagado seguro.
 
 ---
 
@@ -15,34 +15,35 @@ Software que corre en la Raspberry Pi Zero 2 WH. Maneja la lectura RFID, la comu
 
 ## Componentes Hardware POC
 
-La POC se arma alrededor de una Raspberry Pi Zero 2 WH, priorizando componentes plug-and-play o de conexion simple. El objetivo es validar el flujo completo antes de cerrar la carcasa impresa.
+La POC se arma alrededor de una Raspberry Pi 4B 1GB, priorizando componentes plug-and-play o de conexion simple. El objetivo es validar el flujo completo antes de cerrar la carcasa impresa. Si un componente conveniente requiere soldadura menor, se acepta como aprendizaje puntual, pero no debe bloquear el primer montaje.
 
-| Prioridad | Componente | Modelo / especificacion buscada | Uso en Orpheus | Comentarios |
+| Prioridad | Componente | Modelo / especificacion buscada | Uso en Orpheus | Soldadura / conexion |
 |---|---|---|---|---|
-| Imprescindible | Raspberry Pi | Raspberry Pi Zero 2 WH | Corre Raspberry Pi OS Lite, Raspotify y el binario de Orpheus | Debe venir con GPIO de 40 pines soldados de fabrica |
-| Imprescindible | MicroSD | 32GB o 64GB, clase A1/A2 | Sistema operativo, Raspotify, binario, `config.json` y sonidos locales | 32GB alcanza |
-| Imprescindible | Fuente/cargador | 5V 2.5A o 5V 3A | Alimentacion estable durante setup y pruebas | Necesaria aunque luego se use bateria |
-| Imprescindible | Lector RFID | RC522 13.56MHz SPI, con pines soldados | Lee el UID del tag al apoyar un mini-vinilo | Usado por el binario via SPI |
-| Imprescindible | Tags RFID/NFC | Stickers, tarjetas o llaveros 13.56MHz | Identifican cada mini-vinilo | Preferir stickers para pegarlos al disco |
-| Imprescindible | Placa de audio | Raspberry Pi Codec Zero | Salida de audio para Raspotify y feedback sonoro | Confirmar convivencia fisica con UPS HAT/breakout |
-| Imprescindible | Parlante | Compatible con Codec Zero, buena calidad | Reproduce musica y sonidos locales | Priorizar calidad sobre precio en este componente |
-| Imprescindible | Cables Dupont | Hembra-hembra y macho-hembra | Conexion de modulos al GPIO o breakout | Comprar pack surtido |
-| Muy recomendable | GPIO breakout | T-Cobbler + ribbon cable 40 pines | Permite cablear varios modulos sin soldar y separarlos fisicamente | Recomendado para ordenar prototipo y carcasa |
-| Muy recomendable | Bateria / UPS | UPS HAT compatible con Raspberry Pi Zero 2 WH | Uso portatil sin estar enchufado | Confirmar compatibilidad mecanica con Codec Zero |
-| Muy recomendable | Pantalla OLED | OLED I2C 128x32 SSD1306 | Muestra volumen, cancion, tiempo, estado WiFi y errores | Preferentemente con pines soldados |
-| Muy recomendable | Encoder rotativo | KY-040 + perilla | Control fisico de volumen | El boton integrado puede reservarse para accion futura |
-| Muy recomendable | Botones fisicos | Pulsadores momentaneos normalmente abiertos, de panel y cableables | Skip, previous, play/pause y acciones futuras | Deben poder ubicarse libremente en la carcasa |
-| Muy recomendable | Boton/switch power | Compatible con GPIO o UPS HAT elegido | Encendido/apagado seguro segun diseno final | La implementacion exacta depende del UPS HAT |
-| Conveniente | Separadores/tornillos | Kit M2.5 | Montaje interno seguro | Evita que placas queden sueltas o hagan contacto |
-| Conveniente | Protoboard chica o borneras | Mini breadboard / terminal blocks | Validacion temporal de cableado | Util para pruebas, no necesariamente para carcasa final |
-| Conveniente | Disipador | Disipador para Pi Zero 2 W | Temperatura estable | Barato y recomendable |
-| Conveniente | Adaptadores | Mini HDMI a HDMI + USB OTG | Setup inicial con monitor/teclado si hace falta | Opcional si el setup es completamente headless |
+| Imprescindible | Raspberry Pi | Raspberry Pi 4B 1GB | Corre Raspberry Pi OS Lite, Raspotify y el binario de Orpheus | No requiere soldar: trae GPIO de 40 pines soldados |
+| Alternativa compacta | Raspberry Pi | Raspberry Pi Zero 2 WH | Misma funcion que Pi 4B con menor tamano/consumo | No requiere soldar si es WH; comprar solo si hay stock/precio razonable |
+| Imprescindible | MicroSD | 32GB o 64GB, clase A1/A2 | Sistema operativo, Raspotify, binario, `config.json` y sonidos locales | Sin soldadura |
+| Imprescindible | Fuente/cargador | USB-C 5V 3A para Pi 4B | Alimentacion estable durante setup y pruebas | Sin soldadura |
+| Imprescindible | Lector RFID | RC522 13.56MHz SPI, con pines soldados | Lee el UID del tag al apoyar un mini-vinilo | Comprar con pines soldados para usar Dupont |
+| Imprescindible | Tags RFID/NFC | Stickers, tarjetas o llaveros 13.56MHz | Identifican cada mini-vinilo | Sin soldadura |
+| Imprescindible | Audio | Codec Zero, DAC USB o HAT/DAC compatible con Pi 4B | Salida de audio para Raspotify y feedback sonoro | Priorizar modulo con header/borneras; validar compatibilidad fisica |
+| Imprescindible | Parlante | Compatible con la salida de audio elegida, buena calidad | Reproduce musica y sonidos locales | Preferir parlante con cables o borneras; si no, puede requerir soldar cables |
+| Imprescindible | Cables Dupont | Hembra-hembra y macho-hembra | Conexion de modulos al GPIO o breakout | Sin soldadura |
+| Muy recomendable | GPIO breakout | T-Cobbler + ribbon cable 40 pines compatible Pi 4B | Permite cablear varios modulos sin soldar y separarlos fisicamente | Sin soldadura si el ribbon/breakout viene armado |
+| Muy recomendable | Bateria / UPS | UPS HAT o power bank compatible con Raspberry Pi 4B | Uso portatil sin estar enchufado | Sin soldadura si se alimenta por USB-C; validar corriente 5V 3A |
+| Muy recomendable | Pantalla OLED | OLED I2C 128x32 SSD1306 | Muestra volumen, cancion, tiempo, estado WiFi y errores | Comprar con pines soldados |
+| Muy recomendable | Encoder rotativo | KY-040 + perilla | Control fisico de volumen | Normalmente viene como modulo con pines; usar Dupont |
+| Muy recomendable | Botones fisicos | Pulsadores momentaneos normalmente abiertos, de panel y cableables | Skip, previous, play/pause y acciones futuras | Preferir precableados o con terminales faston/JST/Dupont |
+| Muy recomendable | Boton/switch power | Compatible con GPIO, UPS HAT o power bank elegido | Encendido/apagado seguro segun diseno final | Depende del modulo de energia; preferir cableado sin soldar |
+| Conveniente | Separadores/tornillos | Kit M2.5 | Montaje interno seguro | Sin soldadura |
+| Conveniente | Protoboard chica o borneras | Mini breadboard / terminal blocks | Validacion temporal de cableado | Sin soldadura |
+| Conveniente | Disipador/cooling | Disipador para Raspberry Pi 4B, idealmente con mini ventilador si la carcasa es cerrada | Temperatura estable | Sin soldadura |
+| Conveniente | Adaptadores | Micro HDMI a HDMI, teclado/mouse o adaptador USB si hace falta | Setup inicial con monitor/teclado | Sin soldadura |
 
 ### Confirmaciones antes de comprar
 
-- La Raspberry debe ser **Zero 2 WH**: quad-core ARM Cortex-A53, WiFi/Bluetooth integrado y GPIO soldado de fabrica.
+- Para la POC actual, confirmar que la placa sea Raspberry Pi 4B 1GB original con GPIO soldado. Si aparece Zero 2 WH a precio razonable, sigue siendo la alternativa mas compacta.
 - Evitar Raspberry Pi Zero W v1.1 para esta POC si Raspotify es parte del flujo, por el riesgo de soporte ARMv6/librespot.
-- Validar compatibilidad fisica entre **Codec Zero**, **UPS HAT** y cualquier breakout de GPIO.
+- Validar compatibilidad fisica entre la placa de audio, bateria/UPS y cualquier breakout de GPIO.
 - Validar que el parlante elegido sea compatible con la salida/amplificacion disponible en la placa de audio.
 - Elegir botones de panel con cable, terminales Dupont/JST/faston o conexion simple para poder ubicarlos libremente en la carcasa.
 

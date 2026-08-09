@@ -112,5 +112,6 @@ func (c *Client) Play(tagID string) (PlayResult, error) {
 		return PlayResult{Status: StatusRegistered, Detail: respBody.Detail}, nil
 	case http.StatusAccepted:
 		return PlayResult{Status: StatusPending, Detail: respBody.Detail}, nil
+	}
 	return PlayResult{}, fmt.Errorf("bad status: %s", resp.Status)
 }

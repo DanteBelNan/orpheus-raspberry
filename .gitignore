@@ -2,3 +2,5 @@ orpheus
 *.test
 .idea/
 sounds/*.wav
+.DS_Store
+DEVELOPMENT.md

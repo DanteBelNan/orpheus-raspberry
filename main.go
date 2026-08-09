@@ -9,6 +9,7 @@ import (
 
 	"github.com/DanteBelNan/orpheus-raspberry/api"
 	"github.com/DanteBelNan/orpheus-raspberry/audio"
+	"github.com/DanteBelNan/orpheus-raspberry/gpio"
 	"github.com/DanteBelNan/orpheus-raspberry/rfid"
 )
 
@@ -34,6 +35,11 @@ func main() {
 	handler := NewTagHandler(client, player)
 
 	go rfid.Run(ctx, reader, handler.Handle)
+
+	gpioctrl := gpio.New()
+	if err := gpioctrl.WatchShutDown(cfg.ShutdownGPIOPin, cancel); err != nil {
+		log.Printf("gpio shutdown watcher failed: %v", err)
+	}
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
