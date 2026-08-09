@@ -37,7 +37,7 @@ func main() {
 	go rfid.Run(ctx, reader, handler.Handle)
 
 	gpioctrl := gpio.New()
-	if err := gpioctrl.WatchShutDown(cfg.ShutdownGPIOPin, cancel); err != nil {
+	if err := gpioctrl.WatchShutdown(cfg.ShutdownGPIOPin, cancel); err != nil {
 		log.Printf("gpio shutdown watcher failed: %v", err)
 	}
 

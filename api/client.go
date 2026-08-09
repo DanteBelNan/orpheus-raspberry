@@ -61,10 +61,7 @@ func NewClient(baseURL string, deviceID string, deviceKey string) *Client {
 
 func (c *Client) Heartbeat() error {
 	hbReq := HeartbeatRequest{DeviceID: c.deviceID}
-	b, err := json.Marshal(hbReq)
-	if err != nil {
-		return err
-	}
+	b, _ := json.Marshal(hbReq)
 	req, err := http.NewRequest("POST", c.baseURL+"/devices/heartbeat", bytes.NewBuffer(b))
 	if err != nil {
 		return err
@@ -87,10 +84,7 @@ func (c *Client) Play(tagID string) (PlayResult, error) {
 		DeviceID: c.deviceID,
 		TagID:    tagID,
 	}
-	b, err := json.Marshal(pReq)
-	if err != nil {
-		return PlayResult{}, err
-	}
+	b, _ := json.Marshal(pReq)
 	req, err := http.NewRequest("POST", c.baseURL+"/play/", bytes.NewBuffer(b))
 	if err != nil {
 		return PlayResult{}, err

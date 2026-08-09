@@ -22,7 +22,12 @@ func (m *mockReader) WaitForTag(ctx context.Context) (string, error) {
 }
 
 func (m *mockReader) WaitForRemoval(ctx context.Context) error {
-	return nil
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	default:
+		return nil
+	}
 }
 
 func TestRun_callsOnTagForEachTag(t *testing.T) {
@@ -71,6 +76,25 @@ func TestRun_stopsOnContextCancel(t *testing.T) {
 	case <-done:
 	case <-time.After(time.Second):
 		t.Fatal("Run did not stop after context was cancelled")
+	}
+}
+
+func TestRun_stopsOnWaitForRemovalError(t *testing.T) {
+	reader := &mockReader{tags: []string{"04:AA:BB"}}
+	ctx, cancel := context.WithCancel(context.Background())
+
+	done := make(chan struct{})
+	go func() {
+		Run(ctx, reader, func(tagID string) {
+			cancel()
+		})
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("Run did not stop after WaitForRemoval error")
 	}
 }
 
