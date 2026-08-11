@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/DanteBelNan/orpheus-raspberry/api"
 	"github.com/DanteBelNan/orpheus-raspberry/audio"
@@ -41,6 +42,16 @@ func main() {
 		log.Printf("gpio shutdown watcher failed: %v", err)
 	}
 
+	auth, err := getAuthWithRetry(ctx, client, 5*time.Second)
+	if err != nil {
+		log.Fatal(err)
+	}
+	spotifydMgr := &SpotifydManager{}
+	spotifydMgr.Start(auth.AccessToken, auth.DeviceName)
+	time.Sleep(3 * time.Second)
+	client.Heartbeat()
+	go watchSpotifyd(ctx, client, spotifydMgr)
+	
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit

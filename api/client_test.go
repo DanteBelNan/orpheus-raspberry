@@ -177,3 +177,73 @@ func TestPlay_networkError(t *testing.T) {
 		t.Fatal("expected error for unreachable server, got nil")
 	}
 }
+
+// GetAuth
+
+func TestGetAuth_success(t *testing.T) {
+	client, teardown := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			t.Errorf("expected GET, got %s", r.Method)
+		}
+		if r.URL.Path != "/devices/auth" {
+			t.Errorf("expected /devices/auth, got %s", r.URL.Path)
+		}
+		if r.URL.Query().Get("device_id") != "aa:bb:cc:dd:ee:ff" {
+			t.Errorf("expected device_id aa:bb:cc:dd:ee:ff, got %s", r.URL.Query().Get("device_id"))
+		}
+		if r.Header.Get("X-Device-Key") != "test-key" {
+			t.Errorf("wrong X-Device-Key header")
+		}
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]string{
+			"access_token": "BQC_test_token",
+			"device_name":  "Orpheus",
+			"expires_at":   "2026-08-09T15:00:00Z",
+		})
+	})
+	defer teardown()
+
+	result, err := client.GetAuth()
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if result.AccessToken != "BQC_test_token" {
+		t.Errorf("expected access_token BQC_test_token, got %s", result.AccessToken)
+	}
+	if result.DeviceName != "Orpheus" {
+		t.Errorf("expected device_name Orpheus, got %s", result.DeviceName)
+	}
+}
+
+func TestGetAuth_deviceNotFound(t *testing.T) {
+	client, teardown := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(map[string]string{"detail": "device not registered"})
+	})
+	defer teardown()
+
+	_, err := client.GetAuth()
+	if err == nil {
+		t.Fatal("expected error for 404, got nil")
+	}
+}
+
+func TestGetAuth_spotifyError(t *testing.T) {
+	client, teardown := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+	})
+	defer teardown()
+
+	_, err := client.GetAuth()
+	if err == nil {
+		t.Fatal("expected error for 502, got nil")
+	}
+}
+
+func TestGetAuth_networkError(t *testing.T) {
+	client := NewClient("http://127.0.0.1:1", "aa:bb:cc:dd:ee:ff", "test-key")
+	_, err := client.GetAuth()
+	if err == nil {
+		t.Fatal("expected error for unreachable server, got nil")
+	}
+}

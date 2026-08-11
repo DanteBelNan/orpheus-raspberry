@@ -4,68 +4,97 @@
 
 ### Added
 
-#### Scaffold inicial
+#### `api/client.go` — `GetAuth()`
+- Nuevo tipo `AuthResponse` con `AccessToken`, `DeviceName`, `ExpiresAt`
+- `GetAuth()` en interfaz `APIClient` y en `Client`: `GET /devices/auth?device_id=...` con `X-Device-Key`
+- 4 tests: éxito con validación de campos, 404, 502, error de red
+
+#### `boot.go` + `boot_test.go`
+- Interfaz `spotifydController` — permite mockear `SpotifydManager` en tests
+- `getAuthWithRetry(ctx, client, retryAfter)` — retry configurable, retorna en cancelación de context
+- `watchSpotifyd(ctx, client, mgr)` — monitorea crashes de spotifyd, reinicia con token fresco
+- 7 tests cubriendo éxito, reintentos, cancelación de context, restart y fallo de auth en restart
+
+#### `spotifyd.go` + `spotifyd_test.go`
+- `SpotifydManager` — gestiona el proceso `spotifyd` como subprocess
+- `Start(token, deviceName)` — lanza `spotifyd --no-daemon --token ... --device-name ...`
+- `Stop()` — mata el proceso
+- `IsAlive()` — verifica si el proceso sigue corriendo vía `Signal(0)`
+- `Wait()` — bloquea hasta que el proceso termina (usado por el monitor de crashes)
+- 6 tests cubriendo estados nil, proceso vivo, stop y wait
+
+### Changed
+
+#### Build tags migrados de `!linux` a `dev`
+- `rfid/httpsim.go` y `rfid/httpsim_test.go` — `!linux` → `dev`
+- `gpio/noop.go` y `gpio/gpio_test.go` — tag `dev` agregado
+- Permite compilar para Ubuntu container y Pi ambos con `GOOS=linux`
+- Compilar con `-tags dev` para dev, sin tag para Pi
+
+#### `api/client.go` — dead code eliminado
+- Removidos los checks de error de `json.Marshal` en `Heartbeat()` y `Play()` — structs con solo strings nunca fallan al serializar
+
+#### `main.go` — boot sequence integrado
+- `getAuthWithRetry()` al arranque con retry de 5s
+- Inicio de `SpotifydManager` con token y device name
+- `Heartbeat()` tras espera de registro de spotifyd
+- Goroutine de monitoring de crashes via `watchSpotifyd()`
+
+#### `handler_test.go`
+- `mockAPIClient` actualizado con `GetAuth()` para satisfacer la interfaz extendida
+
+### Cobertura
+- Global: **78.6%** — api: 93.6%, audio: 100%, gpio: 100%, rfid: 91.1%
+
+### Added
+
+#### Scaffold
 - `go.mod` — módulo `github.com/DanteBelNan/orpheus-raspberry`
-- Estructura de carpetas: `rfid/`, `display/`, `audio/`, `api/`, `gpio/`, `input/`, `volume/`, `sounds/`, `tests/integration/`
-- `config.json` — `device_id`, `api_base_url`, `shutdown_gpio_pin`
-- `.gitignore` — excluye binario, `.idea/`, `.test`, WAV files
+- Estructura de paquetes: `rfid/`, `display/`, `audio/`, `api/`, `gpio/`, `input/`, `volume/`, `sounds/`
+- `config.json`, `.gitignore`, `DEVELOPMENT.md`
 
-#### Configuración (`config.go` + `config_test.go`)
-- `NewConfig(io.Reader)` — constructor testeable sin disco
-- `NewConfigFromFile(path)` — constructor para producción
-- `(*Config).Validate()` — valida campos requeridos
-- 3 tests: config válida, `device_id` faltante, `api_base_url` faltante
+#### `config.go` + `config_test.go`
+- `NewConfig(io.Reader)`, `NewConfigFromFile(path)`, `(*Config).Validate()`
+- 5 tests: config válida, JSON inválido, `device_id` faltante, `api_base_url` faltante, archivo no encontrado
 
-#### Entrypoint (`main.go`)
+#### `main.go`
 - `var deviceAPIKey string` — inyectado en compilación vía `-ldflags`
-- Boot básico: config → context → componentes → `rfid.Run` → signal handler (SIGINT/SIGTERM)
+- Boot: config → context → componentes → `rfid.Run` → GPIO → signal handler
 
-#### Orquestación (`handler.go` + `handler_test.go`)
-- `TagHandler` con `APIClient` y `AudioPlayer` inyectados por constructor
-- `Handle(tagID)`: llama a `client.Play()` → mapea status a sonido → delega a `audio.Play()`
-  - `200` → sin sonido (música ya reproduciendo vía Spotify)
-  - `201` → `SoundChime`
-  - `202` → `SoundPending`
-  - error → `SoundError`
-- 4 tests verificando el sonido correcto en cada caso con mocks
+#### `handler.go` + `handler_test.go`
+- `TagHandler` con `APIClient` y `AudioPlayer` inyectados
+- `Handle(tagID)`: 200 → sin sonido, 201 → chime, 202 → pending, error → error sound
+- 4 tests con mocks de `APIClient` y `AudioPlayer`
 
-#### Cliente API (`api/client.go` + `api/client_test.go`)
-- Interfaz `APIClient`: `Heartbeat() error` y `Play(tagID) (PlayResult, error)`
-- Tipos: `PlayStatus` (int), `Vinyl` (nullable, pendiente en API), `PlayResult`
-- `Heartbeat()` — POST `/devices/heartbeat`, header `X-Device-Key`
-- `Play()` — POST `/play/`, interpreta 200 / 201 / 202 / 404 / 502, parsea `detail` del body
-- 10 tests con `httptest`: happy paths, errores de red, validación de headers y body
+#### `api/client.go` + `api/client_test.go`
+- Interfaz `APIClient`: `Heartbeat()` y `Play(tagID)`
+- Tipos: `PlayStatus`, `Vinyl` (nullable), `PlayResult`
+- `Heartbeat()` — POST `/devices/heartbeat` con `X-Device-Key`
+- `Play()` — POST `/play/`, interpreta 200/201/202/404/502
+- Dead code de `json.Marshal` eliminado (structs solo tienen strings, nunca falla)
+- 10 tests con `httptest`
 
-#### RFID (`rfid/rfid.go` + `rfid/httpsim.go` + `rfid/rfid_test.go`)
-- Interfaz `RFIDReader`: `WaitForTag(ctx)` y `WaitForRemoval(ctx)`
-- `Run(ctx, reader, onTag)` — loop encapsulado en el paquete, salida limpia por context
-- `HTTPSimReader` (`//go:build !linux`) — HTTP server encapsulado en `:9090`
-  - `POST /simulate {"tag_id":"..."}` → simula apoyo de vinilo vía channel
-  - `POST /remove` → simula retiro; auto-remove tras 3s si no llega señal
-- 3 tests: procesamiento de múltiples tags, cancelación por context, tag ID correcto
+#### `rfid/` + tests
+- Interfaz `RFIDReader`: `WaitForTag(ctx)`, `WaitForRemoval(ctx)`
+- `Run(ctx, reader, onTag)` — loop con salida limpia por context
+- `HTTPSimReader` (`//go:build dev`) — HTTP server en puerto aleatorio
+  - `POST /simulate {"tag_id":"..."}` → simula apoyo de vinilo
+  - `POST /remove` → simula retiro; auto-remove configurable (default 3s)
+- 11 tests: Run loop, cancelación por context, handlers HTTP, casos de error
 
-#### Audio (`audio/audio.go` + `audio/aplay.go`)
+#### `audio/audio.go` + `audio/aplay.go` + `audio/audio_test.go`
 - Interfaz `AudioPlayer`: `Play(sound Sound) error`
-- Constantes: `SoundChime`, `SoundPending`, `SoundError`
-- `AplayPlayer` — sin build tags (misma implementación para Pi y container Ubuntu)
-  - Loguea el sonido antes de reproducir
-  - Si `aplay` falla (sin hardware de audio), loguea el error y retorna `nil` — no crashea
-- WAV files en `sounds/`: `chime.wav`, `pending.wav`, `error.wav`
+- `SoundChime`, `SoundPending`, `SoundError`
+- `AplayPlayer` sin build tags — falla silenciosamente sin hardware de audio
+- 4 tests
 
-### Decisiones de arquitectura
-- **Sin credenciales en el dispositivo**: el binario nunca almacena tokens de Spotify. Al boot llama a `GET /devices/auth` y recibe el `access_token` vigente para iniciar spotifyd dinámicamente.
-- **spotifyd gestionado por el binario**: el binario arranca/reinicia spotifyd con el token de la API. Token refresh cada 55 min.
-- **Un device por usuario** (MVP): simplificación deliberada.
-- **audio sin build tags**: `aplay` funciona igual en Pi y Ubuntu container. En container sin hardware de audio falla silenciosamente.
-- **Strategy pattern via build tags**: `rfid/` usa `!linux` para HTTPSim en dev. Los demás componentes hardware (`gpio/`, `display/`) seguirán el mismo patrón.
-- **`Vinyl` nullable en `PlayResult`**: la API aún no devuelve datos del vinilo en `/play/`. Cuando lo haga, se populará sin cambios en el binario.
+#### `gpio/gpio.go` + `gpio/noop.go` + `gpio/gpio_test.go`
+- Interfaz `GPIOController`: `WatchShutdown(pin int, onTrigger func()) error`
+- `NoopController` (`//go:build dev`) — loguea el registro, no ejecuta nada
+- 2 tests
 
-### Pendiente (ver DEVELOPMENT.md para detalle)
-- `GET /devices/auth` — nuevo endpoint en la API
-- Extender `/play/` para devolver datos del vinilo en el 200
-- `GET /playback/state` — track actual, índice, duración
-- `gpio/` — interfaz + shutdown handler
-- Boot sequence completo con spotifyd y token refresh
-- `display/` — TUI (dev) + OLED (Pi), incluye `ShowBoot(deviceName)`
-- Docker Compose + spotifyd
-- `orpheus.service` + cross-compile para Pi
+### Changed
+- Build tags migrados de `!linux` a `dev` — permite compilar para Ubuntu container y Pi ambos con `GOOS=linux`
+
+### Cobertura
+- Global: **80%** — api: 93.9%, audio: 100%, gpio: 100%, rfid: 91.1%

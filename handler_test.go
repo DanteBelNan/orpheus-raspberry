@@ -16,6 +16,9 @@ type mockAPIClient struct {
 }
 
 func (m *mockAPIClient) Heartbeat() error { return nil }
+func (m *mockAPIClient) GetAuth() (api.AuthResponse, error) {
+	return api.AuthResponse{}, nil
+}
 func (m *mockAPIClient) Play(tagID string) (api.PlayResult, error) {
 	return m.result, m.err
 }
